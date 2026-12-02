@@ -40,12 +40,11 @@ using namespace network;
 // This test might fail since there is no guarantee for a UDP
 // to be received
 
-void server(std::promise<bool> started, std::promise<int> recieved_broadcasts) {
+void server(std::promise<int> recieved_broadcasts) {
   UDPServer server(GetPort());
   TestPackage package;
   size_t n = 0;
 
-  started.set_value(true);
   do {
     package = {};
     auto size = server.Receive(&package, sizeof(package), kWaitTime);
@@ -55,14 +54,11 @@ void server(std::promise<bool> started, std::promise<int> recieved_broadcasts) {
 }
 
 TEST_CASE("ClientServerTest") {
-  std::promise<bool> server_started;
-  std::future<bool> result_server_started{ server_started.get_future() };
   std::promise<int> recieved_broadcasts;
   std::future<int> result_recieved_broadcasts{ recieved_broadcasts.get_future() };
-  std::thread server_thread{ server, std::move(server_started), std::move(recieved_broadcasts) };
+  std::thread server_thread{ server, std::move(recieved_broadcasts) };
   UDPClient client(GetBroadcastAddress(), GetPort());
 
-  result_server_started.get();
   for (int n = 0; n < kHeartBeats; n++) {
     TestPackage package(client.host_name(), Request::HeartBeat);
     client.Send(&package, sizeof(package));
